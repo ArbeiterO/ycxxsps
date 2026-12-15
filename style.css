@@ -1389,3 +1389,195 @@ tbody tr:hover {
     font-size: 18px;
     margin-left: 10px;
 }
+/* =========================================================
+   新增功能样式：全班加分 / 指定学号统一加分
+   （仅追加新规则，未修改以上任何原有样式）
+   ========================================================= */
+
+/* 顶部“全班加分”按钮 */
+.btn-class-add {
+    background: linear-gradient(135deg, #06D6A8, #3CDBD3);
+    color: white;
+}
+
+/* 顶部“指定学号加分”按钮 */
+.btn-range-add {
+    background: linear-gradient(135deg, #118AB2, #4dabf7);
+    color: white;
+}
+
+/* 批量操作区里的“选中统一加分”按钮：与其它按钮保持同一高度 */
+.bulk-actions .btn {
+    padding: 8px 12px;
+    font-size: 14px;
+}
+
+/* 加分范围切换按钮 */
+.scope-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.scope-btn {
+    flex: 1 1 30%;
+    min-width: 105px;
+    padding: 10px 8px;
+    border-radius: 8px;
+    border: 2px solid #ddd;
+    background: #f8f9fa;
+    color: #555;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.scope-btn:hover {
+    background: #e9ecef;
+    transform: translateY(-1px);
+}
+
+.scope-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: white;
+    box-shadow: 0 3px 8px rgba(138, 79, 255, 0.3);
+}
+
+/* 学号区间输入 */
+.range-inputs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.range-inputs input {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.range-sep {
+    font-weight: 600;
+    color: #555;
+    flex: none;
+}
+
+.sub-label {
+    margin-top: 12px !important;
+    font-size: 13px;
+    color: #777 !important;
+}
+
+.form-hint {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #888;
+    line-height: 1.5;
+}
+
+/* 分值输入行 */
+.points-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.points-input-row input {
+    width: 110px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.unit-text {
+    font-size: 13px;
+    color: #777;
+}
+
+/* 快捷分值按钮 */
+.quick-points {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.quick-point-btn {
+    padding: 6px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--primary);
+    background: white;
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.quick-point-btn:hover {
+    background: var(--primary);
+    color: white;
+}
+
+/* 影响范围预览 */
+.scope-preview {
+    margin-top: 5px;
+    background: #f8f9ff;
+    border-left: 4px solid var(--primary);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: #555;
+    line-height: 1.6;
+    word-break: break-all;
+}
+
+/* 学生详情中的加分记录 */
+.history-list {
+    max-height: 160px;
+    overflow-y: auto;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: #fafafa;
+}
+
+.history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #eee;
+    font-size: 13px;
+    color: #555;
+}
+
+.history-item:last-child {
+    border-bottom: none;
+}
+
+.history-main b {
+    color: var(--primary);
+}
+
+.history-time {
+    flex: none;
+    font-size: 12px;
+    color: #999;
+}
+
+@media (max-width: 768px) {
+    .scope-btn {
+        flex: 1 1 100%;
+    }
+
+    .points-input-row input {
+        width: 90px;
+    }
+}
