@@ -1,20 +1,22 @@
 /* =========================================================
- * 增强模块：全班加分 / 指定学号统一加分
+ * 增强模块：全班 / 指定学号 / 勾选名单 的批量加分与批量减分
  * ---------------------------------------------------------
  * 设计原则：
  * 1. 本文件为独立新增文件，不修改 script.js、group.js 的原有代码，
  *    原有个性加分、个人减分、全班减分、随机点名、计时器、
  *    导入导出、备份恢复、分组等功能全部保持原样可用。
- * 2. 数据结构向后兼容：仅在执行加分时才给学生追加可选的
+ * 2. 数据结构向后兼容：仅在执行批量加减分时才给学生追加可选的
  *    history 字段，老数据（旧版本导出的 JSON）可直接正常加载。
  * 3. 页面若缺少本模块所需元素（例如使用了旧版 index.html），
  *    本模块会自动跳过，不产生任何报错。
+ * 4. 减分语义与系统原有「个人减分 / 全班减分」完全一致：
+ *    积分与金币同步减少，不做负数下限保护。
  * ========================================================= */
 
 (function () {
     'use strict';
 
-    // 新增功能使用的加分原因
+    // 批量加分使用的加分原因
     var BATCH_REASONS = [
         '课堂整体表现优秀',
         '全班任务完成出色',
@@ -23,8 +25,19 @@
         '其他原因'
     ];
 
-    // 当前加分范围：class=全班，range=指定学号，selected=勾选的学生
+    // 批量减分使用的减分原因（与系统原有减分原因风格一致）
+    var BATCH_SUBTRACT_REASONS = [
+        '违反课堂纪律',
+        '未完成课堂任务',
+        '上课注意力不集中',
+        '作业未提交',
+        '其他原因'
+    ];
+
+    // 当前操作范围：class=全班，range=指定学号，selected=勾选的学生
     var scope = 'class';
+    // 当前操作类型：add=加分，subtract=减分
+    var operation = 'add';
     // 当前选中的原因
     var chosenReason = null;
 
@@ -51,18 +64,13 @@
     // --------------------------------------------------
     // 打开 / 关闭模态框
     // --------------------------------------------------
-    function openModal(initialScope) {
+    function openModal(initialScope, initialOperation) {
         var modal = $('batchAddModal');
         if (!modal) return;
 
         scope = initialScope || 'class';
+        operation = initialOperation === 'subtract' ? 'subtract' : 'add';
         chosenReason = null;
-
-        var title = $('batchAddModalTitle');
-        if (title) {
-            title.textContent = scope === 'class' ? '全班加分'
-                : (scope === 'range' ? '指定学号统一加分' : '选中学生统一加分');
-        }
 
         // 重置输入项
         var startInput = $('batchRangeStart');
@@ -90,8 +98,7 @@
             rangeGroup.style.display = scope === 'range' ? 'block' : 'none';
         }
 
-        renderReasonButtons();
-        updatePreview();
+        applyOperationUI();
 
         modal.style.display = 'flex';
     }
@@ -102,14 +109,67 @@
     }
 
     // --------------------------------------------------
+    // 加/减分模式：文案、按钮与快捷分值
+    // --------------------------------------------------
+    function applyOperationUI() {
+        var isAdd = operation === 'add';
+
+        var title = $('batchAddModalTitle');
+        if (title) {
+            title.textContent = scope === 'class' ? (isAdd ? '全班加分' : '全班减分')
+                : (scope === 'range' ? (isAdd ? '指定学号统一加分' : '指定学号统一减分')
+                    : (isAdd ? '选中学生统一加分' : '选中学生统一减分'));
+        }
+
+        var pointsLabel = $('batchPointsLabel');
+        if (pointsLabel) {
+            pointsLabel.textContent = isAdd ? '加分分值（每人）' : '减分分值（每人）';
+        }
+
+        var unitText = $('batchUnitText');
+        if (unitText) {
+            unitText.textContent = isAdd ? '积分 + 金币' : '积分 − 金币';
+        }
+
+        var confirmBtn = $('confirmBatchAdd');
+        if (confirmBtn) {
+            var span = confirmBtn.querySelector('span');
+            if (span) span.textContent = isAdd ? '确认加分' : '确认减分';
+            confirmBtn.classList.toggle('btn-danger', !isAdd);
+        }
+
+        // 快捷分值按钮的正负号
+        var quickBtns = document.querySelectorAll('#batchQuickPoints .quick-point-btn');
+        for (var q = 0; q < quickBtns.length; q++) {
+            var n = quickBtns[q].getAttribute('data-points');
+            quickBtns[q].textContent = (isAdd ? '+' : '−') + n;
+        }
+
+        // 加/减分切换按钮高亮
+        var opBtns = document.querySelectorAll('#batchOperationButtons .op-btn');
+        for (var o = 0; o < opBtns.length; o++) {
+            if (opBtns[o].getAttribute('data-op') === operation) {
+                opBtns[o].classList.add('active');
+            } else {
+                opBtns[o].classList.remove('active');
+            }
+        }
+
+        renderReasonButtons();
+        updatePreview();
+    }
+
+    // --------------------------------------------------
     // 原因按钮
     // --------------------------------------------------
     function renderReasonButtons() {
         var container = $('batchReasonButtons');
         if (!container) return;
 
+        var reasons = operation === 'subtract' ? BATCH_SUBTRACT_REASONS : BATCH_REASONS;
+
         container.innerHTML = '';
-        BATCH_REASONS.forEach(function (reason) {
+        reasons.forEach(function (reason) {
             var button = document.createElement('button');
             button.className = 'reason-btn';
             button.textContent = reason;
@@ -210,7 +270,7 @@
     }
 
     // --------------------------------------------------
-    // 实时预览将要加分的学生
+    // 实时预览将要加分/减分的学生
     // --------------------------------------------------
     function updatePreview() {
         var box = $('batchScopePreview');
@@ -218,6 +278,7 @@
 
         var targets = getTargets();
         var points = getPointsValue();
+        var isAdd = operation === 'add';
 
         if (!targets.length) {
             box.innerHTML = '<b>当前范围没有匹配到学生</b><br>请调整学号区间、学号列表，或先在表格中勾选学生。';
@@ -229,7 +290,9 @@
         });
         var more = targets.length - preview.length;
 
-        var html = '<b>将给 ' + targets.length + ' 名学生各加 ' + points + ' 分（并同步增加 ' + points + ' 金币）</b><br>';
+        var html = isAdd
+            ? '<b>将给 ' + targets.length + ' 名学生各加 ' + points + ' 分（并同步增加 ' + points + ' 金币）</b><br>'
+            : '<b>将从 ' + targets.length + ' 名学生各减 ' + points + ' 分（并同步减少 ' + points + ' 金币）</b><br>';
         html += preview.join('、');
         if (more > 0) html += ' 等';
         box.innerHTML = html;
@@ -242,17 +305,19 @@
     }
 
     // --------------------------------------------------
-    // 执行加分
+    // 执行批量加分 / 减分
     // --------------------------------------------------
     function applyBatchAdd() {
         var points = getPointsValue();
+        var isAdd = operation === 'add';
+        var actionName = isAdd ? '加分' : '减分';
 
         if (!points || points <= 0) {
-            showNotification('请输入有效的加分分值', 'error');
+            showNotification('请输入有效的' + actionName + '分值', 'error');
             return;
         }
         if (points > 100) {
-            showNotification('单次加分不能超过 100 分', 'error');
+            showNotification('单次' + actionName + '不能超过 100 分', 'error');
             return;
         }
 
@@ -262,26 +327,32 @@
             return;
         }
 
-        var reason = chosenReason || '统一加分';
+        var reason = chosenReason || ('统一' + actionName);
 
-        if (!confirm('确定给 ' + targets.length + ' 名学生各加 ' + points + ' 分（和 ' + points + ' 金币）吗？')) {
+        if (!confirm('确定' + (isAdd ? '给' : '从') + ' ' + targets.length + ' 名学生各'
+            + (isAdd ? '加' : '减') + ' ' + points + ' 分（和 ' + points + ' 金币）吗？')) {
             return;
         }
 
         var now = new Date().toISOString();
-        var scopeText = scope === 'class' ? '全班加分'
-            : (scope === 'range' ? '指定学号加分' : '选中学生加分');
+        var scopeText = (scope === 'class' ? '全班' : (scope === 'range' ? '指定学号' : '选中学生'))
+            + actionName;
 
         targets.forEach(function (student) {
-            student.points = (student.points || 0) + points;
-            student.coins = (student.coins || 0) + points;
+            if (isAdd) {
+                student.points = (student.points || 0) + points;
+                student.coins = (student.coins || 0) + points;
+            } else {
+                student.points = (student.points || 0) - points;
+                student.coins = (student.coins || 0) - points;
+            }
             if (!Array.isArray(student.history)) {
                 student.history = [];
             }
             student.history.push({
                 time: now,
                 reason: reason,
-                points: points,
+                points: isAdd ? points : -points,
                 scope: scopeText
             });
         });
@@ -293,7 +364,7 @@
         updateStudentCount();
 
         closeModal();
-        showNotification('已为 ' + targets.length + ' 名学生各加分 ' + points + '（' + reason + '）', 'success');
+        showNotification('已为 ' + targets.length + ' 名学生各' + actionName + ' ' + points + '（' + reason + '）', 'success');
     }
 
     // --------------------------------------------------
@@ -317,9 +388,11 @@
         var html = '';
         history.slice(-5).reverse().forEach(function (item) {
             var time = item.time ? new Date(item.time).toLocaleString('zh-CN') : '';
+            var value = item.points || 0;
+            var valueText = (value > 0 ? '+' : '') + value;
             html += '<div class="history-item">'
                 + '<span class="history-main">' + escapeHtml(item.scope || '加分') + '：'
-                + escapeHtml(item.reason || '加分') + ' <b>+' + (item.points || 0) + '</b></span>'
+                + escapeHtml(item.reason || '加分') + ' <b>' + valueText + '</b></span>'
                 + '<span class="history-time">' + escapeHtml(time) + '</span>'
                 + '</div>';
         });
@@ -344,7 +417,7 @@
                     showNotification('请先选择班级', 'error');
                     return;
                 }
-                openModal('class');
+                openModal('class', 'add');
             });
         }
 
@@ -355,7 +428,19 @@
                     showNotification('请先选择班级', 'error');
                     return;
                 }
-                openModal('range');
+                openModal('range', 'add');
+            });
+        }
+
+        // 顶部按钮：指定学号减分
+        var rangeSubtractBtn = $('rangeSubtractBtn');
+        if (rangeSubtractBtn) {
+            rangeSubtractBtn.addEventListener('click', function () {
+                if (!currentClassId) {
+                    showNotification('请先选择班级', 'error');
+                    return;
+                }
+                openModal('range', 'subtract');
             });
         }
 
@@ -371,7 +456,23 @@
                     showNotification('请先在表格中勾选要加分的学生', 'error');
                     return;
                 }
-                openModal('selected');
+                openModal('selected', 'add');
+            });
+        }
+
+        // 批量操作区：勾选学生统一减分
+        var subtractSelectedBtn = $('subtractSelectedBtn');
+        if (subtractSelectedBtn) {
+            subtractSelectedBtn.addEventListener('click', function () {
+                if (!currentClassId) {
+                    showNotification('请先选择班级', 'error');
+                    return;
+                }
+                if (!selectedStudents || selectedStudents.size === 0) {
+                    showNotification('请先在表格中勾选要减分的学生', 'error');
+                    return;
+                }
+                openModal('selected', 'subtract');
             });
         }
 
@@ -409,13 +510,17 @@
                     rangeGroup.style.display = scope === 'range' ? 'block' : 'none';
                 }
 
-                var title = $('batchAddModalTitle');
-                if (title) {
-                    title.textContent = scope === 'class' ? '全班加分'
-                        : (scope === 'range' ? '指定学号统一加分' : '选中学生统一加分');
-                }
+                applyOperationUI();
+            });
+        }
 
-                updatePreview();
+        // 加分 / 减分切换
+        var opButtons = document.querySelectorAll('#batchOperationButtons .op-btn');
+        for (var o = 0; o < opButtons.length; o++) {
+            opButtons[o].addEventListener('click', function () {
+                operation = this.getAttribute('data-op') === 'subtract' ? 'subtract' : 'add';
+                chosenReason = null;
+                applyOperationUI();
             });
         }
 

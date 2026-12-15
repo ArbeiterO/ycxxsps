@@ -4,99 +4,161 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>小学信息技术课学生积分系统</title>
+    <title>课堂积分管理系统</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
+    <!-- 背景舞台：柔和彩色被多层半透明玻璃条统一模糊 -->
+    <div class="bg-stage" aria-hidden="true">
+        <div class="bg-field"></div>
+        <div class="bg-blob bg-blob-1"></div>
+        <div class="bg-blob bg-blob-2"></div>
+        <div class="bg-blob bg-blob-3"></div>
+        <div class="bg-blob bg-blob-4"></div>
+        <div class="glass-rail rail-1"></div>
+        <div class="glass-rail rail-2"></div>
+        <div class="glass-rail rail-3"></div>
+        <div class="glass-rail rail-4"></div>
+        <div class="bg-grain"></div>
+    </div>
+
     <div class="container">
-        <header>
-            <div class="logo">
-                <i class="fas fa-graduation-cap"></i>
-                <h1>学生积分系统</h1>
-            </div>
-            <div class="help-container">
-                <button class="btn" id="helpBtn">
-                    <i class="fas fa-question-circle" style="color: #8A4FFF; font-size: 20px;"></i>
-                </button>
-                <div class="help-tooltip">
-                    <!-- 这里填写帮助文字，可以使用多段 -->
-                    <p>本网站的所有数据均存储在浏览器中，更换浏览器或设备，原有数据无法保留;</p>
-                    <p>如果需要保留数据，可以点击<i style="color: #06D6A8;">“恢复数据”--“导出备份文件”</i>，导出JSON文件(建议保存到WPS云文档，方便管理);</p>
-                    <p>在新的浏览器或设备中，打开网页，点击<i style="color: #06D6A8;">"恢复数据"</i>，导入JSON文件，还原数据.</p>
-                    <p><i style="color: #06D6A8;">"全班加分"</i>可为全班每人统一加分；<i style="color: #06D6A8;">"指定学号加分"</i>可按学号区间或勾选名单统一加分；表格中勾选学生后也会出现<i style="color: #06D6A8;">"选中统一加分"</i>按钮.</p>
+        <header class="app-header">
+            <!-- 标题区：文字被磨砂玻璃切片切割，形成前后层级 -->
+            <div class="header-top">
+                <div class="logo">
+                    <span class="brand-icon"><i class="fas fa-graduation-cap"></i></span>
+                    <div class="logo-copy">
+                        <span class="logo-eyebrow">CLASSROOM SCORING · 实时积分 · 段位 · 小组排名</span>
+                        <h1 class="display-title">课堂积分管理系统</h1>
+                    </div>
+                </div>
+
+                <div class="header-tools">
+                    <div class="help-container">
+                        <button class="btn btn-icon" id="helpBtn" title="使用说明">
+                            <i class="fas fa-question-circle"></i>
+                        </button>
+                        <div class="help-tooltip">
+                            <!-- 这里填写帮助文字，可以使用多段 -->
+                            <p>本网站的所有数据均存储在浏览器中，更换浏览器或设备，原有数据无法保留;</p>
+                            <p>如果需要保留数据，可以点击<i>"恢复数据"--"导出备份文件"</i>，导出JSON文件(建议保存到WPS云文档，方便管理);</p>
+                            <p>在新的浏览器或设备中，打开网页，点击<i>"恢复数据"</i>，导入JSON文件，还原数据.</p>
+                            <p><i>"全班加分"</i>可为全班每人统一加分；<i>"指定学号加分"</i>与<i>"指定学号减分"</i>可按学号区间或勾选名单统一加减分；表格中勾选学生后也会出现<i>"选中统一加分"</i>与<i>"选中统一减分"</i>按钮.</p>
+                        </div>
+                    </div>
+
+                    <div class="class-selector">
+                        <i class="fas fa-users"></i>
+                        <select id="classSelect">
+                            <!-- 班级选项将通过JavaScript动态生成 -->
+                        </select>
+                        <button class="btn btn-outline" id="manageClassesBtn">
+                            <i class="fas fa-cog"></i>
+                            <span>管理班级</span>
+                        </button>
+                    </div>
+
+                    <div class="micro-tag micro-tr">GLASSMORPHISM · BLUR 22PX · TRANSPARENCY 0.72</div>
                 </div>
             </div>
-            <div class="class-selector">
-                <i class="fas fa-users"></i>
-                <select id="classSelect">
-                    <!-- 班级选项将通过JavaScript动态生成 -->
-                </select>
-                <button class="btn btn-outline" id="manageClassesBtn">
-                    <i class="fas fa-cog"></i>
-                    <span>管理班级</span>
-                </button>
-            </div>
 
-            <div class="actions">
-                <button class="btn btn-primary" id="addPointsBtn">
-                    <i class="fas fa-plus-circle"></i>
-                    <span>个人加分</span>
-                </button>
-                <button class="btn btn-secondary" id="subtractPointsBtn">
-                    <i class="fas fa-minus-circle"></i>
-                    <span>个人减分</span>
-                </button>
-                <button class="btn btn-accent" id="classSubtractBtn">
-                    <i class="fas fa-minus-square"></i>
-                    <span>全班减分</span>
-                </button>
-                <button class="btn btn-class-add" id="classAddBtn">
-                    <i class="fas fa-users"></i>
-                    <span>全班加分</span>
-                </button>
-                <button class="btn btn-range-add" id="rangeAddBtn">
-                    <i class="fas fa-hashtag"></i>
-                    <span>指定学号加分</span>
-                </button>
-                <button class="btn btn-warning" id="randomPickBtn">
-                    <i class="fas fa-random"></i>
-                    <span>随机点名</span>
-                </button>
-                <button class="btn btn-info" id="timerBtn">
-                    <i class="fas fa-clock"></i>
-                    <span>课堂计时器</span>
-                </button>
-                <button class="btn btn-outline" id="importBtn">
-                    <i class="fas fa-file-import"></i>
-                    <span>导入学生</span>
-                </button>
-                <button class="btn btn-outline" id="exportBtn">
-                    <i class="fas fa-file-export"></i>
-                    <span>导出数据</span>
-                </button>
-                <button class="btn btn-success" id="restoreBtn">
-                    <i class="fas fa-upload"></i>
-                    <span>恢复数据</span>
-                </button>
-                <button class="btn btn-danger" id="deleteClassBtn">
-                    <i class="fas fa-trash-alt"></i>
-                    <span>删除全班</span>
-                </button>
-                <button class="btn btn-secondary" id="resetBtn">
-                    <i class="fas fa-undo"></i>
-                    <span>数据清零</span>
-                </button>
+            <div class="header-bar">
+                <div class="actions">
+                    <div class="action-group">
+                        <span class="action-label">SCORE / 积分</span>
+                        <div class="action-row">
+                            <button class="btn btn-primary" id="addPointsBtn">
+                                <i class="fas fa-plus-circle"></i>
+                                <span>个人加分</span>
+                            </button>
+                            <button class="btn btn-secondary" id="subtractPointsBtn">
+                                <i class="fas fa-minus-circle"></i>
+                                <span>个人减分</span>
+                            </button>
+                            <button class="btn btn-accent" id="classSubtractBtn">
+                                <i class="fas fa-minus-square"></i>
+                                <span>全班减分</span>
+                            </button>
+                            <button class="btn btn-class-add" id="classAddBtn">
+                                <i class="fas fa-users"></i>
+                                <span>全班加分</span>
+                            </button>
+                            <button class="btn btn-range-add" id="rangeAddBtn">
+                                <i class="fas fa-hashtag"></i>
+                                <span>指定学号加分</span>
+                            </button>
+                            <button class="btn btn-range-sub" id="rangeSubtractBtn">
+                                <i class="fas fa-user-minus"></i>
+                                <span>指定学号减分</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="action-group">
+                        <span class="action-label">CLASSROOM / 课堂</span>
+                        <div class="action-row">
+                            <button class="btn btn-warning" id="randomPickBtn">
+                                <i class="fas fa-random"></i>
+                                <span>随机点名</span>
+                            </button>
+                            <button class="btn btn-info" id="timerBtn">
+                                <i class="fas fa-clock"></i>
+                                <span>课堂计时器</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="action-group">
+                        <span class="action-label">DATA / 数据</span>
+                        <div class="action-row">
+                            <button class="btn btn-outline" id="importBtn">
+                                <i class="fas fa-file-import"></i>
+                                <span>导入学生</span>
+                            </button>
+                            <button class="btn btn-outline" id="exportBtn">
+                                <i class="fas fa-file-export"></i>
+                                <span>导出数据</span>
+                            </button>
+                            <button class="btn btn-success" id="restoreBtn">
+                                <i class="fas fa-upload"></i>
+                                <span>恢复数据</span>
+                            </button>
+                            <button class="btn btn-danger" id="deleteClassBtn">
+                                <i class="fas fa-trash-alt"></i>
+                                <span>删除全班</span>
+                            </button>
+                            <button class="btn btn-secondary" id="resetBtn">
+                                <i class="fas fa-undo"></i>
+                                <span>数据清零</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </header>
+
+        <!-- 规格条：装饰英文 + 系统提示式排版 -->
+        <div class="spec-strip">
+            <span class="spec-item">FROSTED GLASS</span>
+            <span class="spec-item">BLUR</span>
+            <span class="spec-item">TRANSPARENCY</span>
+            <span class="spec-item">SOFT SHADOWS</span>
+            <span class="spec-item">NEON TINTS</span>
+            <span class="spec-hint">&gt; 数据保存在浏览器本地 · 可随时导出备份文件</span>
+        </div>
 
         <div class="main-content">
             <div class="student-list">
                 <div class="list-header">
                     <h2>学生列表</h2>
-                    <button class="btn" id="studentMatrixBtn">
+                    <button class="btn btn-glass" id="studentMatrixBtn">
                         <i class="fas fa-th"></i>
                         <span>学生矩阵</span>
                     </button>
@@ -111,35 +173,42 @@
                         <i class="fas fa-plus-square"></i>
                         <span>选中统一加分</span>
                     </button>
+                    <button class="btn btn-range-sub" id="subtractSelectedBtn">
+                        <i class="fas fa-minus-square"></i>
+                        <span>选中统一减分</span>
+                    </button>
                     <button class="btn btn-danger" id="deleteSelectedBtn">
                         <i class="fas fa-trash"></i>
                         <span>删除选中学生</span>
                     </button>
                 </div>
 
-                <table>
-                    <thead>
-                        <tr>
-                            <th class="checkbox-cell">
-                                <input type="checkbox" id="selectAllCheckbox">
-                            </th>
-                            <th>学号</th>
-                            <th>姓名</th>
-                            <th>段位</th>  <!-- 新增段位列 -->
-                            <th>积分</th>
-                            <th>金币</th>
-                            <th>操作</th>
-                        </tr>
-                    </thead>
-                    <tbody id="studentTableBody">
-                        <!-- 学生数据将通过JavaScript动态生成 -->
-                    </tbody>
-                </table>
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="checkbox-cell">
+                                    <input type="checkbox" id="selectAllCheckbox">
+                                </th>
+                                <th>学号</th>
+                                <th>姓名</th>
+                                <th>段位</th>  <!-- 新增段位列 -->
+                                <th>积分</th>
+                                <th>金币</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody">
+                            <!-- 学生数据将通过JavaScript动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <div class="ranking-panel">
                 <div class="panel-header">
                     <h2>积分排名</h2>
+                    <span class="panel-micro">LIVE / RANKING</span>
                 </div>
 
                 <div class="ranking-tabs">
@@ -183,36 +252,13 @@
                     </div>
                 </div>
 
-                <!-- 小组划分模态框 -->
-                <div class="modal" id="groupingModal">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h2>小组划分</h2>
-                            <button class="close-btn" id="closeGroupingModal">&times;</button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="group-selection">
-                                <h3>选择小组</h3>
-                                <div class="group-buttons" id="groupButtons">
-                                    <!-- 小组按钮将通过JavaScript动态生成 -->
-                                </div>
-                            </div>
-                            <div class="student-matrix">
-                                <h3>学生矩阵 (10×5)</h3>
-                                <div class="matrix-container" id="matrixContainer">
-                                    <!-- 学生矩阵将通过JavaScript动态生成 -->
-                                </div>
-                            </div>
-                        </div>
-                        <div class="modal-footer">
-                            <button class="btn btn-primary" id="saveGrouping">保存分组</button>
-                            <button class="btn btn-secondary" id="cancelGrouping">取消</button>
-                        </div>
-                    </div>
-                </div>
-
             </div>
         </div>
+
+        <footer class="page-footer">
+            <span class="foot-micro">GLASSMORPHISM · FROSTED GLASS · BLUR · TRANSPARENCY · SOFT SHADOWS · NEON TINTS</span>
+            <span class="foot-micro">DESIGN STYLES / 2026</span>
+        </footer>
     </div>
 
     <!-- 积分操作模态框 -->
@@ -252,7 +298,19 @@
             </div>
             <div class="modal-body">
                 <div class="form-group">
-                    <label>加分范围</label>
+                    <label>操作类型</label>
+                    <div class="op-switch" id="batchOperationButtons">
+                        <button class="op-btn active" data-op="add">
+                            <i class="fas fa-plus"></i><span>加分</span>
+                        </button>
+                        <button class="op-btn" data-op="subtract">
+                            <i class="fas fa-minus"></i><span>减分</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>操作范围</label>
                     <div class="scope-switch" id="batchScopeButtons">
                         <button class="scope-btn active" data-scope="class">
                             <i class="fas fa-users"></i><span>全班学生</span>
@@ -279,10 +337,10 @@
                 </div>
 
                 <div class="form-group">
-                    <label>加分分值（每人）</label>
+                    <label id="batchPointsLabel">加分分值（每人）</label>
                     <div class="points-input-row">
                         <input type="number" id="batchPointsInput" value="1" min="1" max="100" step="1">
-                        <span class="unit-text">积分 + 金币</span>
+                        <span class="unit-text" id="batchUnitText">积分 + 金币</span>
                     </div>
                     <div class="quick-points" id="batchQuickPoints">
                         <button class="quick-point-btn" data-points="1">+1</button>
@@ -290,7 +348,7 @@
                         <button class="quick-point-btn" data-points="3">+3</button>
                         <button class="quick-point-btn" data-points="5">+5</button>
                     </div>
-                    <p class="form-hint">积分与金币同步增加，规则与“个人加分”保持一致。</p>
+                    <p class="form-hint">积分与金币同步变动，规则与“个人加分/减分”保持一致。</p>
                 </div>
 
                 <div class="form-group">
@@ -305,6 +363,34 @@
                     <i class="fas fa-check"></i><span>确认加分</span>
                 </button>
                 <button class="btn btn-secondary" id="cancelBatchAdd">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 小组划分模态框 -->
+    <div class="modal" id="groupingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>小组划分</h2>
+                <button class="close-btn" id="closeGroupingModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="group-selection">
+                    <h3>选择小组</h3>
+                    <div class="group-buttons" id="groupButtons">
+                        <!-- 小组按钮将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                <div class="student-matrix">
+                    <h3>学生矩阵 (10×5)</h3>
+                    <div class="matrix-container" id="matrixContainer">
+                        <!-- 学生矩阵将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="saveGrouping">保存分组</button>
+                <button class="btn btn-secondary" id="cancelGrouping">取消</button>
             </div>
         </div>
     </div>
@@ -355,7 +441,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label>加分记录（最近 5 条）</label>
+                    <label>加减记录（最近 5 条）</label>
                     <div class="history-list" id="studentHistory">
                         <p class="form-hint">暂无记录</p>
                     </div>
@@ -384,7 +470,7 @@
                 </div>
                 <div class="form-group">
                     <label>Excel格式要求:</label>
-                    <p style="font-size: 14px; color: #666;">第一列: 学生学号, 第二列: 学生姓名, 第三列: 初始积分(可选), 第四列: 初始金币(可选)</p>
+                    <p class="form-hint">第一列: 学生学号, 第二列: 学生姓名, 第三列: 初始积分(可选), 第四列: 初始金币(可选)</p>
                     <img src="images/example.jpg" alt="示例">
                 </div>
                 <div id="importPreview" class="import-preview"></div>
@@ -547,6 +633,7 @@
     <script src="script.js"></script>
     <script src="group.js"></script>
     <script src="batchadd.js"></script>
+    <script src="theme.js"></script>
 </body>
 
 </html>
