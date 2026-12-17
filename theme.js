@@ -31,6 +31,8 @@
         root.classList.toggle('lite', lite);
     }
 
+    // ?motion=0 → 完全关闭背景动效（最老机器的兜底开关）
+    var motionOff = false;
     try {
         var forced = new URLSearchParams(location.search).get('lite');
         if (forced === '1') {
@@ -40,10 +42,13 @@
             applyLite(false);
             liteLocked = true;
         }
+        if (new URLSearchParams(location.search).get('motion') === '0') {
+            motionOff = true;
+        }
     } catch (e) { /* 老浏览器忽略 */ }
 
-    if (reduceMotion) {
-        // 系统开启「减弱动效」：完全不做视差，但保留静态 UI
+    if (reduceMotion || motionOff) {
+        // 系统开启「减弱动效」或用户指定 motion=0：完全不做视差，但保留静态 UI
         return;
     }
 
@@ -140,6 +145,7 @@
 
     // ---------- 渲染循环 ----------
     var lastFrameTs = 0;
+    var frameTick = 0;
 
     function tick(ts) {
         // 轻量模式下限制更新频率（约 30fps），进一步降低每帧开销
@@ -176,10 +182,15 @@
             drag.y *= 0.9;
         }
 
-        root.style.setProperty('--px', current.x.toFixed(4));
-        root.style.setProperty('--py', current.y.toFixed(4));
-        root.style.setProperty('--dx', drag.x.toFixed(2) + 'px');
-        root.style.setProperty('--dy', drag.y.toFixed(2) + 'px');
+        // 低配机上：背景玻璃条的整层合成很贵，改为每 4 帧才更新一次位移。
+        // 界面本身仍然跑满帧率，只是背景漂移变慢，体感更顺。
+        frameTick++;
+        if (!lite || frameTick % 4 === 0) {
+            root.style.setProperty('--px', current.x.toFixed(4));
+            root.style.setProperty('--py', current.y.toFixed(4));
+            root.style.setProperty('--dx', drag.x.toFixed(2) + 'px');
+            root.style.setProperty('--dy', drag.y.toFixed(2) + 'px');
+        }
 
         // 帧率采样：若明显掉帧则降级
         if (!probe.done && probe.last) {

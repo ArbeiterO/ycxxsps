@@ -217,8 +217,8 @@ function init() {
     updateStudentCount();
     updateCurrentClassLabel();
     updateGroupingInfo(); // 更新分组信息显示
-    // 加载数据
-    loadData();
+    // 注意：此处原本重复调用了一次 loadData()，
+    // 首次打开时会凭空多出一个空的"默认班级"，已移除。
 
     // 加载分组数据 - 确保在渲染前加载
     loadGroupingData();

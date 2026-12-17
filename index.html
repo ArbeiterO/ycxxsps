@@ -5,11 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>课堂积分管理系统</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- 字体 / 图标 / Excel 库全部本地化：断网、内网环境也能正常显示与导入导出 -->
+    <link rel="stylesheet" href="vendor/fonts/fonts.css">
+    <link rel="stylesheet" href="vendor/fa/fa-all.css">
+    <script src="vendor/xlsx/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -208,7 +207,15 @@
             <div class="ranking-panel">
                 <div class="panel-header">
                     <h2>积分排名</h2>
-                    <span class="panel-micro">LIVE / RANKING</span>
+                    <div class="panel-head-tools">
+                        <button class="btn btn-glass btn-sm" id="opsBtn" title="查看操作流水，可撤销上一步">
+                            <i class="fas fa-clock-rotate-left"></i><span>流水</span>
+                        </button>
+                        <button class="btn btn-glass btn-sm" id="reportBtn" title="查看成长曲线与期末报告">
+                            <i class="fas fa-chart-line"></i><span>报告</span>
+                        </button>
+                        <span class="panel-micro">LIVE / RANKING</span>
+                    </div>
                 </div>
 
                 <div class="ranking-tabs">
@@ -432,11 +439,35 @@
                 </div>
 
                 <div class="form-group">
-                    <label>兑换金币</label>
+                    <label>兑换金币（消费数量可调）</label>
                     <div class="exchange-buttons">
                         <button class="exchange-btn" data-amount="1">花费1金币(1)</button>
                         <button class="exchange-btn" data-amount="5">花费5金币(5)</button>
                         <button class="exchange-btn" data-amount="8">花费8金币(8)</button>
+                    </div>
+                    <div class="exchange-custom">
+                        <label class="sub-label">自定义消费数量</label>
+                        <div class="exchange-amount">
+                            <button class="amount-step" id="exchangeMinus" type="button" title="减少">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number" id="exchangeAmountInput" min="1" max="9999" step="1" value="1">
+                            <button class="amount-step" id="exchangePlus" type="button" title="增加">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                            <span class="amount-unit">金币</span>
+                        </div>
+                        <div class="amount-chips" id="exchangeAmountChips">
+                            <button class="amount-chip" type="button" data-amount="1">1</button>
+                            <button class="amount-chip" type="button" data-amount="3">3</button>
+                            <button class="amount-chip" type="button" data-amount="5">5</button>
+                            <button class="amount-chip" type="button" data-amount="10">10</button>
+                            <button class="amount-chip" type="button" data-amount="20">20</button>
+                            <button class="amount-chip" type="button" data-amount="50">50</button>
+                        </div>
+                        <button class="btn btn-primary exchange-submit" id="exchangeCustomBtn">
+                            <i class="fas fa-coins"></i><span>确认兑换</span>
+                        </button>
                     </div>
                 </div>
 
@@ -494,6 +525,15 @@
                     <div id="randomStudentDisplay" class="random-student-display">
                         点击开始按钮开始随机点名
                     </div>
+                    <div class="pick-actions" id="pickActions" style="display: none;">
+                        <button class="btn btn-primary" id="pickCorrectBtn">
+                            <i class="fas fa-check"></i><span>回答正确 +1</span>
+                        </button>
+                        <button class="btn btn-secondary" id="pickWrongBtn">
+                            <i class="fas fa-times"></i><span>未答（不计）</span>
+                        </button>
+                    </div>
+                    <p class="pick-info" id="pickInfo">轮流抽已开启：优先抽到被点名少的同学。</p>
                     <div class="random-controls">
                         <button class="btn btn-primary" id="startRandomBtn">
                             <i class="fas fa-play"></i>
@@ -502,6 +542,10 @@
                         <button class="btn btn-secondary" id="stopRandomBtn" disabled>
                             <i class="fas fa-stop"></i>
                             <span>停止</span>
+                        </button>
+                        <button class="btn btn-outline" id="pickResetBtn" title="清空本班的点名次数">
+                            <i class="fas fa-rotate-left"></i>
+                            <span>重置次数</span>
                         </button>
                     </div>
                 </div>
@@ -602,6 +646,72 @@
         </div>
     </div>
 
+    <!-- 操作流水 / 撤销 -->
+    <div class="modal" id="opsModal">
+        <div class="modal-content" style="max-width: 720px;">
+            <div class="modal-header">
+                <h2>操作流水</h2>
+                <button class="close-btn" id="closeOpsModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="ops-toolbar">
+                    <div class="ops-filters" id="opsFilters">
+                        <button class="ops-filter active" data-filter="all">全部</button>
+                        <button class="ops-filter" data-filter="score">仅加减分</button>
+                    </div>
+                    <div class="ops-toolbar-actions">
+                        <button class="btn btn-outline" id="opsUndoBtn">
+                            <i class="fas fa-rotate-left"></i><span>撤销上一步</span>
+                        </button>
+                        <button class="btn btn-outline" id="opsExportBtn">
+                            <i class="fas fa-file-csv"></i><span>导出CSV</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="ops-list" id="opsList"></div>
+                <p class="form-hint" id="opsHint"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="closeOpsModalBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成长曲线与期末报告 -->
+    <div class="modal" id="reportModal">
+        <div class="modal-content" style="max-width: 940px;">
+            <div class="modal-header">
+                <h2>成长曲线与期末报告</h2>
+                <button class="close-btn" id="closeReportModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="report-toolbar">
+                    <div class="report-ranges" id="reportRanges">
+                        <button class="report-range" data-range="7">近 7 天</button>
+                        <button class="report-range active" data-range="30">近 30 天</button>
+                        <button class="report-range" data-range="0">全部</button>
+                    </div>
+                    <div class="report-toolbar-actions">
+                        <button class="btn btn-outline" id="reportRefresh">
+                            <i class="fas fa-rotate"></i><span>刷新</span>
+                        </button>
+                        <button class="btn btn-outline" id="reportExport">
+                            <i class="fas fa-file-csv"></i><span>导出CSV</span>
+                        </button>
+                        <button class="btn btn-primary" id="reportPrint">
+                            <i class="fas fa-print"></i><span>打印报告</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="reportBody"></div>
+                <p class="form-hint">曲线与统计数据来自"操作流水"（自开始记录起累计）；历史数据未记录前无法回溯。</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="closeReportModalBtn">关闭</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 班级管理模态框 -->
     <div class="class-manager" id="classManager">
         <div class="class-manager-content">
@@ -616,6 +726,21 @@
                 <div class="add-class-form">
                     <input type="text" id="newClassName" placeholder="输入新班级名称">
                     <button class="btn btn-primary" id="addClassBtn">添加班级</button>
+                </div>
+
+                <div class="form-group rank-rules">
+                    <label>段位规则（达到该积分自动升级）</label>
+                    <div class="rank-presets" id="rankPresets">
+                        <button class="btn btn-outline" data-preset="default">默认</button>
+                        <button class="btn btn-outline" data-preset="easy">宽松</button>
+                        <button class="btn btn-outline" data-preset="hard">严格</button>
+                    </div>
+                    <div class="rank-grid" id="rankRuleGrid"></div>
+                    <div class="rank-rule-actions">
+                        <button class="btn btn-primary" id="saveRankRules">保存段位规则</button>
+                        <button class="btn btn-secondary" id="resetRankRules">恢复默认</button>
+                    </div>
+                    <p class="form-hint">课堂节奏不同，门槛可以自己调；保存后立即生效，段位图标保持不变。</p>
                 </div>
             </div>
             <div class="modal-footer">
@@ -633,6 +758,10 @@
     <script src="script.js"></script>
     <script src="group.js"></script>
     <script src="batchadd.js"></script>
+    <script src="ops.js"></script>
+    <script src="pick.js"></script>
+    <script src="exchange.js"></script>
+    <script src="report.js"></script>
     <script src="theme.js"></script>
 </body>
 

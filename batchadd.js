@@ -338,6 +338,15 @@
         var scopeText = (scope === 'class' ? '全班' : (scope === 'range' ? '指定学号' : '选中学生'))
             + actionName;
 
+        // 记录操作上下文，供流水模块识别本次操作
+        if (typeof window.setOpsContext === 'function') {
+            window.setOpsContext({
+                type: scopeText,
+                reason: reason,
+                scope: scope === 'class' ? '全班' : (scope === 'range' ? '指定学号' : '勾选名单')
+            });
+        }
+
         targets.forEach(function (student) {
             if (isAdd) {
                 student.points = (student.points || 0) + points;
@@ -362,6 +371,10 @@
         renderIndividualRankingList();
         renderGroupRankingList();
         updateStudentCount();
+
+        if (typeof window.clearOpsContext === 'function') {
+            window.clearOpsContext();
+        }
 
         closeModal();
         showNotification('已为 ' + targets.length + ' 名学生各' + actionName + ' ' + points + '（' + reason + '）', 'success');
