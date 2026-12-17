@@ -816,9 +816,29 @@ input[type="checkbox"] {
     font-size: 16px;
 }
 
+/* 操作列
+   注意：<td> 一旦设成 display:flex 就会脱离 table-cell 模型，
+   行高不再由表格统一分配，导致该列的下边框与相邻列错位。
+   这里保持 table-cell，用 inline-block 按钮 + 边距实现同样的排布。 */
 .action-buttons {
-    display: flex;
-    gap: 6px;
+    display: table-cell;
+    white-space: nowrap;
+    font-size: 0;
+    height: 64px;
+    vertical-align: middle;
+}
+
+.action-buttons .action-btn {
+    margin: 0 3px;
+    vertical-align: middle;
+}
+
+.action-buttons .action-btn:first-child {
+    margin-left: 0;
+}
+
+.action-buttons .action-btn:last-child {
+    margin-right: 0;
 }
 
 .action-btn {
@@ -846,19 +866,43 @@ input[type="checkbox"] {
     color: #6d1f38;
 }
 
-/* 段位 */
+/* 段位
+   图标尺寸改由 CSS 用「最大宽 + 最大高」双重约束控制，
+   这样无论徽章是 1:1 的方形（至尊星耀及以上）还是 3.5:1 的
+   宽幅绶带（青铜 / 白银 / 黄金 / 铂金 / 钻石），
+   都会按原始比例缩放，不会被压扁变形。
+
+   原先 img 用 height="100%"，受 td 最小边框盒(56px) 与上下
+   padding(13px) 影响，实际只有 29px 高 —— 方形的段位图标因此
+   显得很小。现在方形图标可放大到 46px，而行高保持不变
+   （行高由操作列的 height="60px" 决定，图标 46px 仍在其内）。 */
 .level {
     text-align: center;
     font-size: 18px;
-    width: 62px;
+    width: 132px;
+    height: 64px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    vertical-align: middle;
+}
+
+.level img {
+    display: inline-block;
+    vertical-align: middle;
+    width: auto;
+    height: auto;
+    max-width: 106px;
+    max-height: 46px;
+    transition: transform .25s var(--ease);
 }
 
 .level i {
     transition: transform .2s ease;
 }
 
-.level:hover i {
-    transform: scale(1.18);
+.level:hover i,
+.level:hover img {
+    transform: scale(1.1);
 }
 
 /* =========================================================
